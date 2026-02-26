@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import PredictionTimeline from '../components/PredictionTimeline';
 
+const API_BASE = (import.meta.env.VITE_API_BASE || '').replace(/\/+$/, '');
+
 const Dashboard = () => {
     const [trafficData, setTrafficData] = useState(null);
     const [fetchError, setFetchError] = useState(null);
@@ -16,7 +18,7 @@ const Dashboard = () => {
 
     const fetchTraffic = async () => {
         try {
-            const response = await axios.get(`/api/traffic/live?t=${new Date().getTime()}`);
+            const response = await axios.get(`${API_BASE}/api/traffic/live?t=${new Date().getTime()}`);
             setTrafficData(response.data);
             setFetchError(null);
         } catch (error) {
@@ -54,7 +56,7 @@ const Dashboard = () => {
         setIsApplying(true);
         const gDiff = recommendedGreen - currentGreen;
         try {
-            const response = await axios.post('/api/action/apply', {
+            const response = await axios.post(`${API_BASE}/api/action/apply`, {
                 action: trafficData.prediction_15_mins.recommended_action
             });
             setAlertDismissed(true);
