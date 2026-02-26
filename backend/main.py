@@ -2,10 +2,12 @@ from datetime import datetime
 import random
 import threading
 import time
+from pathlib import Path
 
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 import pandas as pd
 
 
@@ -82,3 +84,59 @@ def approve_action():
         "status": "APPROVED",
         "message": "Flush Strategy Applied"
     }
+
+
+@app.get("/api/traffic/live")
+def get_live_traffic():
+    with data_lock:
+        data = dict(current_data)
+
+    volume = int(data.get("vehicle_volume") or 0)
+    speed = int(data.get("avg_speed_kmh") or 0)
+    risk_pct = int(data.get("congestion_risk_pct") or 0)
+
+    # Simple derived fields for the new frontend
+    status = "DANGER" if risk_pct >= 70 else "WARNING" if risk_pct >= 50 else "NORMAL"
+    predicted_volume = min(1000, volume + random.randint(40, 160))
+    recommended_action = "Increase green duration for mainline flow." if status != "NORMAL" else "Maintain current signal timings."
+
+    return {
+        "status": status,
+        "timestamp": datetime.now().strftime("%H:%M:%S"),
+        "current_conditions": {
+            "volume": volume,
+            "speed_kmh": speed,
+        },
+        "prediction_15_mins": {
+            "predicted_volume": predicted_volume,
+            "risk_level": min(100, risk_pct),
+            "recommended_action": recommended_action,
+        },
+        "queue_length": max(0, int(volume * 0.08)),
+        "wait_time_mins": max(1, int((100 - min(speed, 100)) / 6)),
+        "weather": {
+            "temp": random.randint(25, 33),
+            "condition": data.get("weather") or "Clear",
+        },
+        "avg_speed_kmh": speed,
+        "accidents": 0,
+        "system_confidence": min(99, 80 + int(risk_pct / 5)),
+        "peak_forecast": (datetime.now().replace(minute=0, second=0) + pd.Timedelta(hours=1)).strftime("%H:%M"),
+        "current_green_duration": 45,
+        "recommended_green_duration": 65 if status != "NORMAL" else 45,
+    }
+
+
+@app.post("/api/action/apply")
+def apply_action(payload: dict):
+    return {
+        "status": "OK",
+        "message": "Action applied",
+        "applied_action": payload.get("action") if isinstance(payload, dict) else None,
+    }
+
+
+# Serve the frontend build from the same FastAPI app (single merged app).
+frontend_dist = Path(__file__).resolve().parent.parent / "sigap-frontend" / "dist"
+if frontend_dist.exists():
+    app.mount("/", StaticFiles(directory=str(frontend_dist), html=True), name="frontend")
