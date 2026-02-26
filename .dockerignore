@@ -1,0 +1,8 @@
+**/node_modules
+**/.venv
+**/__pycache__
+sigap-frontend_old
+sigap-frontend/dist
+sigap-frontend/node_modules
+sigap-frontend/.vite
+sigap-frontend/.cache
