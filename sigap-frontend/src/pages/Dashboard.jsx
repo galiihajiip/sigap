@@ -4,6 +4,15 @@ import PredictionTimeline from '../components/PredictionTimeline';
 
 const API_BASE = (import.meta.env.VITE_API_BASE || '').replace(/\/+$/, '');
 
+const getYoutubeEmbedUrl = (url) => {
+    if (!url) return "";
+    const shortMatch = url.match(/youtu\.be\/([a-zA-Z0-9_-]{6,})/);
+    if (shortMatch) return `https://www.youtube.com/embed/${shortMatch[1]}?autoplay=1&mute=1&loop=1&playlist=${shortMatch[1]}&controls=0&rel=0`;
+    const longMatch = url.match(/[?&]v=([a-zA-Z0-9_-]{6,})/);
+    if (longMatch) return `https://www.youtube.com/embed/${longMatch[1]}?autoplay=1&mute=1&loop=1&playlist=${longMatch[1]}&controls=0&rel=0`;
+    return "";
+};
+
 const Dashboard = () => {
     const [trafficData, setTrafficData] = useState(null);
     const [fetchError, setFetchError] = useState(null);
@@ -134,24 +143,28 @@ const Dashboard = () => {
     const cameraFeeds = [
         {
             name: "Cam 1 - Main St.",
+            video: "https://www.youtube.com/watch?v=UBpyrHqLs6M",
             image: "https://lh3.googleusercontent.com/aida-public/AB6AXuCPNTQ7LPRPRg8B095T_AlgZDwilQvpLt8C-T8-7uBlvJl9OkueEFiaFpuXAinxaMP8QTXQ1ADcEN10YzxUU3xZZe4wystY5CaVogont9j49zeECVvj7I5YENUGIt40KTjb68TqxVoSm4Y0ywM4xzzHMAuL2QZe2i59QCzyCxB1aFJ7l721aPhfFLLovRVbjziir15JMadleY1TAoUYMfqol2HB2Bzv91oIpPDkKkqd4F24ZE_NEBN6bx4CO_wvbx_rxR6qG2Ryk8JI",
             subtitle: `Moderate Flow • ${Math.round(speedKmh)} km/h`,
             subtitleClass: "text-slate-300"
         },
         {
             name: "Cam 2 - 5th Ave",
+            video: "",
             image: "https://lh3.googleusercontent.com/aida-public/AB6AXuC5qj4qrVO6bk4elHjX0Uu4Eqt4UxP7X9YPphNYi0Zl692KgaHMGfmSIMTIyA3hrdDnl15rDLORmPRN8a_i_ZxcaHRb0I9Do-TVTmaIqPWZZKKTZeFVWIl9uZr4jC5kZ74-P2yl7xlpTNXIp-HcgyZLeYvPAqcARxw45OxygzeEsyFB4o1OVZ_fu_iK0JNMthM-LRuwKyTFYwoHJ-h9ymD-XR_zjdsWS2Q2TNgueKjeTL4Kg-dxkT4cmo-euFm4zhjD6qOJhzZs8Gjd",
             subtitle: null,
             subtitleClass: ""
         },
         {
             name: "Cam 3 - Broadway",
+            video: "",
             image: "https://lh3.googleusercontent.com/aida-public/AB6AXuDiXldbEvSZh6jHg57eJB-fZZVIF_692F3r5st1K8XJGZ-87NZBOWi_jQEWH_4AR58AmlIdjki4KgJlR4RuFVi_XeRpLhGgRPAaIRAut9ysKLDxYmwFhapVI0wB_24ratVrzvOHIbHL0-jsjsXcKLp0mAe6zjua3AXQZfWpa32FcpeUjfyDF3I_TMunEBqVCqUXow3kLXoDdUgM2XAAkD-LY5hN6nq8kkcMqFgRLQZGq9w2d_WNCdxAmB-9pv5EOE6fj-EUd04MAXQP",
             subtitle: "Free Flow • 60 km/h",
             subtitleClass: "text-slate-300"
         },
         {
             name: "Cam 4 - Market St.",
+            video: "",
             image: "https://lh3.googleusercontent.com/aida-public/AB6AXuCk_8nJkzzYva_zpd64YnB19k6t92zBRT6FWFo0Smf991rKfKZx6uJkscEv9lJWNebr5mr9mMrF8qwBB16RcASEip3PicaItdp_nMIX6IWv3KKqrub5IRIiHZCUGxXWWsZiPIjahNErBYTvdwo31xX5PP7WJKvgUbxynYMBrAEDzH9U9hxQ9ecJdIsTptv3dpM2n9Snp2lYQE7CbcVlc5G5-RrV8tTAEHvjegMLePcQ7QUzx8BdgQ5JAoG-rnzD3OfvHEq8U3Nq9BXt",
             subtitle: isDanger ? "Slow Traffic" : "Normal Flow",
             subtitleClass: isDanger ? "text-yellow-400 font-medium" : "text-slate-300"
@@ -200,10 +213,30 @@ const Dashboard = () => {
                     <div className="xl:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4">
                         {cameraFeeds.map((cam, idx) => (
                             <div key={idx} className="group relative aspect-video bg-surface-dark rounded-lg overflow-hidden border border-[#2a3441] shadow-lg">
-                                <div
-                                    className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
-                                    style={{ backgroundImage: `url('${cam.image}')` }}
-                                ></div>
+                                {cam.video && getYoutubeEmbedUrl(cam.video) ? (
+                                    <iframe
+                                        className="absolute inset-0 h-full w-full transition-transform duration-700 group-hover:scale-105"
+                                        src={getYoutubeEmbedUrl(cam.video)}
+                                        title={cam.name}
+                                        allow="autoplay; encrypted-media; picture-in-picture"
+                                        allowFullScreen
+                                    />
+                                ) : cam.video ? (
+                                    <video
+                                        className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                                        src={cam.video}
+                                        poster={cam.image}
+                                        autoPlay
+                                        muted
+                                        loop
+                                        playsInline
+                                    />
+                                ) : (
+                                    <div
+                                        className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
+                                        style={{ backgroundImage: `url('${cam.image}')` }}
+                                    ></div>
+                                )}
                                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/40"></div>
                                 <div className="absolute top-4 left-4 flex items-center gap-2">
                                     <span className="flex h-2 w-2 rounded-full bg-red-500 live-indicator"></span>
@@ -521,10 +554,33 @@ const Dashboard = () => {
                     <div className="fixed inset-0 z-[9999] bg-black/90 flex items-center justify-center p-4 animate-notif-slide" onClick={() => setActiveCam(null)}>
                         <div className="relative w-full max-w-5xl aspect-video rounded-xl overflow-hidden shadow-2xl border border-[#2a3441]" onClick={(e) => e.stopPropagation()}>
                             {/* Camera image */}
-                            <div
-                                className="absolute inset-0 bg-cover bg-center"
-                                style={{ backgroundImage: `url('${activeCam.image}')` }}
-                            ></div>
+                            <div className="absolute inset-0">
+                                {activeCam.video && getYoutubeEmbedUrl(activeCam.video) ? (
+                                    <iframe
+                                        className="h-full w-full"
+                                        src={getYoutubeEmbedUrl(activeCam.video)}
+                                        title={activeCam.name}
+                                        allow="autoplay; encrypted-media; picture-in-picture"
+                                        allowFullScreen
+                                    />
+                                ) : activeCam.video ? (
+                                    <video
+                                        className="h-full w-full object-cover"
+                                        src={activeCam.video}
+                                        poster={activeCam.image}
+                                        autoPlay
+                                        muted
+                                        loop
+                                        playsInline
+                                        controls
+                                    />
+                                ) : (
+                                    <div
+                                        className="h-full w-full bg-cover bg-center"
+                                        style={{ backgroundImage: `url('${activeCam.image}')` }}
+                                    ></div>
+                                )}
+                            </div>
                             <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/30"></div>
 
                             {/* LIVE badge */}
@@ -663,3 +719,5 @@ const Dashboard = () => {
 };
 
 export default Dashboard;
+
+
